@@ -1,15 +1,15 @@
-"""拟合结果绘图。"""
+"""Plot the fitted result."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # 无界面环境后台出图
+matplotlib.use("Agg")  # Headless backend for environments without a display
 import matplotlib.pyplot as plt
 import numpy as np
 
-# 字体与负号显示（英文界面，DejaVu Sans 即可；保留 CJK 兜底）
+# Font and minus-sign rendering (English UI; DejaVu Sans is enough, keep CJK as fallback)
 plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Noto Sans CJK SC"]
 plt.rcParams["axes.unicode_minus"] = False
 

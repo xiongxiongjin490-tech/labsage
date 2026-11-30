@@ -1,4 +1,4 @@
-"""LabSage 主流程：读取 → 清洗 → 拟合 → 出图 → 大模型解读。"""
+"""LabSage main pipeline: load -> clean -> fit -> plot -> LLM interpretation."""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,7 @@ LATEST_JSON = OUTPUT_DIR / "latest.json"
 
 
 def _to_serializable(obj):
-    """把 numpy 类型转成 JSON 可序列化类型。"""
+    """Convert NumPy types to JSON-serializable Python types."""
     if isinstance(obj, dict):
         return {k: _to_serializable(v) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -83,9 +83,9 @@ def run(csv_path: str, config_path: str | None = None, labels: dict | None = Non
 
 
 def ask(question: str, config_path: str | None = None) -> str:
-    """基于最近一次 run 的结果进行答疑。"""
+    """Answer a follow-up question based on the most recent run."""
     if not LATEST_JSON.exists():
-        return "还没有可参考的实验结果，请先运行一次 `run`。"
+        return "No experiment result is available yet. Please run `run` first."
     latest = json.loads(LATEST_JSON.read_text(encoding="utf-8"))
     cfg = load_config(config_path)
     llm = LabSageLLM(cfg, get_api_key(cfg))

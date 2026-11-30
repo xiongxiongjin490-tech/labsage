@@ -1,9 +1,9 @@
-"""LabSage Web 后端：上传实验数据 → 清洗/拟合/出图/解读 → 在线答疑。
+"""LabSage web backend: upload lab data -> clean / fit / plot / interpret -> Q&A.
 
-运行：
+Run:
   cd labsage
   python web/app.py
-  浏览器打开 http://127.0.0.1:5000
+  Open http://127.0.0.1:5000 in a browser.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
 
-# 把 labsage 根目录加入导入路径
+# Add the labsage root to the import path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -40,10 +40,10 @@ def index():
 @app.route("/api/run", methods=["POST"])
 def api_run():
     if "file" not in request.files:
-        return jsonify({"error": "未检测到上传文件"}), 400
+        return jsonify({"error": "No uploaded file detected"}), 400
     file = request.files["file"]
     if not file.filename or not _allowed(file.filename):
-        return jsonify({"error": "仅支持 CSV / XLSX 文件"}), 400
+        return jsonify({"error": "Only CSV / XLSX files are supported"}), 400
 
     labels = {
         "experiment": request.form.get("experiment", ""),
@@ -59,8 +59,8 @@ def api_run():
 
     try:
         result = pipeline.run(str(tmp_path), labels=labels)
-    except Exception as e:  # 数据格式/计算错误统一回传前端
-        return jsonify({"error": f"分析失败：{e}"}), 500
+    except Exception as e:  # Surface data-format / computation errors to the frontend
+        return jsonify({"error": f"Analysis failed: {e}"}), 500
 
     chosen = result["fit"]["chosen"]
     return jsonify({
@@ -85,7 +85,7 @@ def api_ask():
     data = request.get_json(silent=True) or {}
     question = (data.get("question") or "").strip()
     if not question:
-        return jsonify({"error": "问题为空"}), 400
+        return jsonify({"error": "Question is empty"}), 400
     answer = pipeline.ask(question)
     return jsonify({"answer": answer})
 
@@ -101,7 +101,7 @@ def healthz():
 
 
 if __name__ == "__main__":
-    # 本地默认 127.0.0.1:5000；托管平台通过 HOST/PORT 环境变量注入
+    # Default 127.0.0.1:5000 locally; hosting platforms inject HOST/PORT env vars
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "5000"))
     app.run(host=host, port=port, debug=False)

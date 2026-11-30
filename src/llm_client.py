@@ -40,14 +40,16 @@ class LabSageLLM:
             "temperature": self.cfg.get("temperature", 0.3),
             "max_tokens": self.cfg.get("max_tokens", 1024),
         }
-        # 仅需要 thinking 字段的 provider 携带；方舟 OpenAI 兼容接口默认不带
+        # Only providers that require the thinking field send it; the Ark
+        # OpenAI-compatible endpoint omits it by default
         if self.cfg.get("send_thinking", True):
             payload["thinking"] = {"type": self.cfg.get("thinking", "disabled")}
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
-        # 429 / 1305 为平台过载，做有限指数退避重试；仍失败则交上层兜底
+        # 429 / 1305 mean platform overload: retry with limited exponential
+        # backoff; if it still fails, fall back to the offline template upstream
         last_resp = None
         for attempt in range(3):
             resp = requests.post(

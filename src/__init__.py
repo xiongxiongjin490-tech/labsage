@@ -1,1 +1,1 @@
-"""LabSage - 理工科实验数据智能体原型。"""
+"""LabSage - a data-analysis agent prototype for STEM lab courses."""

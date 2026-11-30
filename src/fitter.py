@@ -1,7 +1,8 @@
-"""曲线拟合与误差指标计算。
+"""Curve fitting and error metrics.
 
-拟合、R²、RMSE 全部由 numpy/scipy 完成并给出确定性数值；
-大模型不参与计算，只解读这里产出的结果。
+Fitting, R² and RMSE are all computed deterministically by NumPy/SciPy.
+The LLM does not participate in computation; it only interprets the results
+produced here.
 """
 from __future__ import annotations
 
@@ -9,14 +10,14 @@ import numpy as np
 
 
 def _fmt(v: float) -> str:
-    """把系数格式化为简洁字符串。"""
+    """Format a coefficient as a concise string."""
     if abs(v) < 1e-4:
         v = 0.0
     return f"{v:.4g}"
 
 
 def _equation(degree: int, coef: np.ndarray) -> str:
-    """coef 为 polyfit 由高次到低次的系数。"""
+    """coef holds polyfit coefficients from highest to lowest degree."""
     if degree == 1:
         k, b = coef
         sign = "+" if b >= 0 else "−"
@@ -37,7 +38,7 @@ def _r2(y: np.ndarray, yhat: np.ndarray) -> float:
 
 
 def fit(x: np.ndarray, y: np.ndarray, cfg: dict) -> dict:
-    """在一次到 max_degree 多项式中选择最合适的拟合。"""
+    """Pick the best fit among polynomials of degree 1 to max_degree."""
     fit_cfg = cfg.get("fit", {})
     max_degree = int(fit_cfg.get("max_degree", 2))
     r2_good = float(fit_cfg.get("linear_r2_good", 0.95))
@@ -60,12 +61,13 @@ def fit(x: np.ndarray, y: np.ndarray, cfg: dict) -> dict:
     linear = candidates[0]
     best = max(candidates, key=lambda c: c["r2"])
 
-    # 若线性已足够好，且二次提升不明显，优先保留线性（物理含义更清晰）
+    # Keep the linear fit when it is already good enough and the quadratic
+    # gain is marginal (linear form has a clearer physical meaning)
     chosen = linear
     if not (linear["r2"] >= r2_good and best["r2"] - linear["r2"] < improve_th):
         chosen = best
 
-    # 用于绘图的平滑曲线
+    # Smooth curve used for plotting
     x_grid = np.linspace(float(x.min()), float(x.max()), 200)
     y_grid = np.polyval(np.array(chosen["coef"]), x_grid)
 

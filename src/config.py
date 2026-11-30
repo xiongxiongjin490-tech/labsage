@@ -1,7 +1,7 @@
-"""配置与环境变量加载。
+"""Configuration and environment variable loading.
 
-配置优先级：环境变量 > config.json > config.example.json。
-API Key 不写进代码，统一从环境变量（或 .env 文件）读取。
+Precedence: environment variables > config.json > config.example.json.
+The API key is never hard-coded; it is read from the environment (or a .env file).
 """
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ ENV_PATH = BASE_DIR / ".env"
 
 
 def _load_dotenv() -> None:
-    """简单解析 .env 文件，不覆盖已存在的环境变量（避免依赖 python-dotenv）。"""
+    """Minimal .env parser; does not overwrite existing environment variables
+    (avoids a python-dotenv dependency)."""
     if not ENV_PATH.exists():
         return
     for line in ENV_PATH.read_text(encoding="utf-8").splitlines():
@@ -30,7 +31,7 @@ def _load_dotenv() -> None:
 
 
 def load_config(config_path: str | os.PathLike | None = None) -> dict:
-    """加载配置；若 config.json 不存在则回退到 example。"""
+    """Load configuration; fall back to the example file if config.json is absent."""
     _load_dotenv()
     path = Path(config_path) if config_path else CONFIG_PATH
     if not path.exists():
@@ -40,6 +41,6 @@ def load_config(config_path: str | os.PathLike | None = None) -> dict:
 
 
 def get_api_key(cfg: dict) -> str:
-    """按配置里的环境变量名读取 API Key；读不到返回空串（走离线模式）。"""
+    """Read the API key using the env var name from config; empty string means offline mode."""
     env_name = cfg["model"].get("api_key_env", "ARK_API_KEY")
     return os.environ.get(env_name, "").strip()
