@@ -12,7 +12,7 @@ analysis, interprets conclusions, and supports follow-up Q&A based on the curren
 ## Quick Start
 
 ### Online demo (reviewers)
-- Live demo link: _to be filled after Python hosting deployment._
+- Live demo: <https://labsage.onrender.com> (free instance; first visit may cold-start and take ~50s).
 - Without uploading any file, pick a built-in sample on the page and click **Load sample** to see the full flow.
 
 ### Run locally in one click
@@ -143,13 +143,13 @@ python main.py ask "What does the slope of this curve represent?"
   interpretation and Q&A.
 
 ## Online Hosting Notes
-This repo is a Flask backend plus a single-page frontend. It must be deployed on a
-Python-capable hosting platform, with the `ARK_API_KEY` environment variable
-configured in the platform dashboard (the key is not committed to the repo or
-exposed to the frontend). Static-only hosting (e.g. GitHub Pages) cannot run the
-Flask backend, fitting or key management.
+The live demo is deployed on Render (Free instance, Frankfurt): source from this repo,
+build `pip install -r requirements.txt`, start `gunicorn web.app:app --workers 1
+--timeout 60`, health check `/healthz`. The `ARK_API_KEY` is stored as a Render
+environment variable (not committed to the repo or exposed to the frontend). Static-only
+hosting (e.g. GitHub Pages) cannot run the Flask backend, fitting or key management.
+Free instances spin down after inactivity; the first request after idle may take ~50s.
 
 ## To Be Added
 - Real lab data samples and user-testing records;
-- Online demo hosting link;
 - Final version numbers for the model and open-source libraries.
