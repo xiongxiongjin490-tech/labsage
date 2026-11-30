@@ -1,0 +1,19 @@
+# 密钥与本地配置（绝不提交）
+.env
+config.json
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行产物
+output/uploads/
+output/*.png
+output/*.log
+output/latest.json
+
+# 系统/编辑器
+.DS_Store
+.idea/
+.vscode/
