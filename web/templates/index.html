@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabSage · STEM Lab Data Agent</title>
+  <style>
+    :root {
+      --blue: #2b6cb0; --blue-dark: #2c5282; --bg: #f4f7fb; --card: #ffffff;
+      --line: #e2e8f0; --text: #1a202c; --muted: #718096; --accent: #e07a5f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text); }
+    header { background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+      color: #fff; padding: 20px 28px; }
+    header h1 { font-size: 22px; letter-spacing: 1px; }
+    header p { font-size: 13px; opacity: .85; margin-top: 4px; }
+    .wrap { max-width: 1080px; margin: 24px auto; padding: 0 20px;
+      display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+    @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 20px; box-shadow: 0 2px 10px rgba(44,82,130,.08); }
+    .card h2 { font-size: 15px; margin-bottom: 14px; color: var(--blue-dark); }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    input[type=text], input[type=file] { width: 100%; padding: 9px 11px; border: 1px solid var(--line);
+      border-radius: 8px; font-size: 14px; background: #fff; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .file-row { display: flex; align-items: center; gap: 10px; }
+    .file-btn { background: #edf2f7; color: var(--blue-dark); }
+    .file-name { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    button { cursor: pointer; border: none; border-radius: 9px; font-size: 14px;
+      padding: 11px 16px; transition: .15s; }
+    .btn-primary { width: 100%; margin-top: 16px; background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-primary:disabled { background: #a0aec0; cursor: not-allowed; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .chip { background: #edf2f7; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+    .chip b { color: var(--blue-dark); }
+    .fig-box { text-align: center; margin: 10px 0; }
+    .fig-box img { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+    .analysis { background: #f7fafc; border-left: 3px solid var(--blue); border-radius: 8px;
+      padding: 14px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+    .chat { margin-top: 18px; }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; max-height: 320px;
+      overflow-y: auto; padding: 4px; }
+    .bubble { max-width: 82%; padding: 10px 13px; border-radius: 12px; font-size: 14px;
+      line-height: 1.6; white-space: pre-wrap; }
+    .bubble.user { align-self: flex-end; background: var(--blue); color: #fff; }
+    .bubble.bot { align-self: flex-start; background: #edf2f7; }
+    .bubble.sys { align-self: center; background: transparent; color: var(--muted); font-size: 12px; }
+    .chat-input { display: flex; gap: 10px; margin-top: 12px; }
+    .chat-input input { flex: 1; }
+    .btn-send { background: var(--accent); color: #fff; }
+    .error { color: #c53030; font-size: 13px; margin-top: 10px; }
+    .mode-tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #ebf8ff; color: var(--blue-dark); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LabSage · STEM Lab Data Agent</h1>
+    <p>Upload lab data → clean · fit · plot · interpret · Q&amp;A review</p>
+  </header>
+
+  <div class="wrap">
+    <!-- Left: upload & metadata -->
+    <section class="card">
+      <h2>① Upload Lab Data</h2>
+      <form id="run-form">
+        <label>Data file (CSV / XLSX)</label>
+        <div class="file-row">
+          <button type="button" class="file-btn" id="file-btn">Choose file</button>
+          <span id="file-name" class="file-name">No file chosen</span>
+        </div>
+        <input type="file" id="file" accept=".csv,.xlsx,.xls" hidden required />
+
+        <label>Experiment name</label>
+        <input type="text" id="experiment" placeholder="e.g. I-V characteristic (R ≈ 100 Ω)" />
+
+        <div class="row">
+          <div>
+            <label>Independent variable</label>
+            <input type="text" id="x_name" placeholder="e.g. Voltage" />
+          </div>
+          <div>
+            <label>Unit</label>
+            <input type="text" id="unit_x" placeholder="e.g. V" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Dependent variable</label>
+            <input type="text" id="y_name" placeholder="e.g. Current" />
+          </div>
+          <div>
+            <label>Unit</label>
+            <input type="text" id="unit_y" placeholder="e.g. mA" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="run-btn">Analyze</button>
+        <div class="error" id="run-error"></div>
+      </form>
+    </section>
+
+    <!-- Right: results + Q&A -->
+    <section class="card">
+      <h2>② Results <span class="mode-tag" id="mode-tag" style="display:none"></span></h2>
+      <div id="result-empty" style="color:var(--muted);font-size:14px;">Upload and submit your data to see the fit curve, metrics and interpretation.</div>
+
+      <div id="result-box" style="display:none;">
+        <div class="meta" id="meta"></div>
+        <div class="fig-box"><img id="fig" alt="Fit curve" /></div>
+        <div class="analysis" id="analysis"></div>
+      </div>
+
+      <div class="chat">
+        <h2>③ Lab Q&amp;A</h2>
+        <div class="chat-log" id="chat-log">
+          <div class="bubble sys">After a run, ask questions about the results, e.g. What does the slope mean? Where might the error come from?</div>
+        </div>
+        <div class="chat-input">
+          <input type="text" id="question" placeholder="Ask your question…" />
+          <button class="btn-send" id="ask-btn">Send</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    $("file-btn").addEventListener("click", () => $("file").click());
+    $("file").addEventListener("change", () => {
+      $("file-name").textContent = $("file").files.length ? $("file").files[0].name : "No file chosen";
+    });
+
+    async function runAnalysis() {
+      const fd = new FormData();
+      const file = $("file").files[0];
+      if (!file) { $("run-error").textContent = "Please choose a data file first"; return; }
+      fd.append("file", file);
+      ["experiment","x_name","y_name","unit_x","unit_y"].forEach(k => fd.append(k, $(k).value));
+
+      $("run-btn").disabled = true; $("run-error").textContent = "";
+      try {
+        const resp = await fetch("/api/run", { method: "POST", body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "Analysis failed");
+
+        $("result-empty").style.display = "none";
+        $("result-box").style.display = "block";
+        $("meta").innerHTML =
+          `<div class="chip">Equation: <b>${data.fit.equation}</b></div>` +
+          `<div class="chip">R²: <b>${data.fit.r2.toFixed(4)}</b></div>` +
+          `<div class="chip">RMSE: <b>${Number(data.fit.rmse).toFixed(4)}</b></div>` +
+          `<div class="chip">Samples: <b>${data.fit.n_points}</b></div>`;
+        $("fig").src = data.figure_url;
+        $("analysis").textContent = data.analysis;
+        const tag = $("mode-tag");
+        tag.style.display = "inline-block";
+        tag.textContent = data.llm_mode === "online" ? "Online: Doubao-Seed-2.0-mini" :
+          data.llm_mode === "fallback" ? "Model call failed · template fallback" : "Offline template";
+      } catch (e) {
+        $("run-error").textContent = e.message;
+      } finally {
+        $("run-btn").disabled = false;
+      }
+    }
+
+    function addBubble(text, cls) {
+      const div = document.createElement("div");
+      div.className = "bubble " + cls;
+      div.textContent = text;
+      $("chat-log").appendChild(div);
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+      return div;
+    }
+
+    async function ask() {
+      const q = $("question").value.trim();
+      if (!q) return;
+      $("question").value = "";
+      addBubble(q, "user");
+      const wait = addBubble("Thinking…", "bot");
+      try {
+        const resp = await fetch("/api/ask", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ question: q })
+        });
+        const data = await resp.json();
+        wait.textContent = data.answer || data.error || "No reply";
+      } catch (e) {
+        wait.textContent = "Request failed: " + e.message;
+      }
+    }
+
+    $("run-form").addEventListener("submit", (e) => { e.preventDefault(); runAnalysis(); });
+    $("ask-btn").addEventListener("click", ask);
+    $("question").addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+  </script>
+</body>
+</html>
