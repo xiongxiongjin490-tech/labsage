@@ -9,6 +9,7 @@ Output language: English (for the English submission / demo video).
 """
 from __future__ import annotations
 
+import re
 import time
 
 import requests
@@ -22,8 +23,19 @@ SYSTEM_PROMPT = (
     "the slope is dy/dx, do not swap the axes. "
     "Be concise and use bullet points: explain the physical/engineering meaning "
     "of the fit, list likely error sources, and give improvement suggestions. "
+    "Output plain text only: no markdown headings (#), no bold/asterisks, no LaTeX "
+    "math delimiters; use plain short labels and lines starting with '-'. "
     "If the given information is insufficient, state what is missing."
 )
+
+
+def _clean_text(text: str) -> str:
+    """Strip markdown/LaTeX markup so the plain text renders cleanly in the UI."""
+    text = re.sub(r"^\s*#+\s*", "", text, flags=re.MULTILINE)  # heading hashes
+    text = text.replace("\\(", "").replace("\\)", "")          # LaTeX delimiters
+    text = text.replace("**", "")                              # bold markers
+    text = re.sub(r"\^2", "²", text)                           # R^2 -> R²
+    return text.strip()
 
 
 class LabSageLLM:
@@ -90,11 +102,11 @@ class LabSageLLM:
         ]
 
         if not self.online:
-            return {"mode": "offline", "text": self._offline_analysis(chosen, fit)}
+            return {"mode": "offline", "text": _clean_text(self._offline_analysis(chosen, fit))}
         try:
-            return {"mode": "online", "text": self._chat(messages)}
+            return {"mode": "online", "text": _clean_text(self._chat(messages))}
         except Exception as e:
-            return {"mode": "fallback", "text": f"(Online call failed: {e})\n" + self._offline_analysis(chosen, fit)}
+            return {"mode": "fallback", "text": _clean_text(f"(Online call failed: {e})\n" + self._offline_analysis(chosen, fit))}
 
     def answer(self, question: str, context: str) -> str:
         messages = [
@@ -105,12 +117,12 @@ class LabSageLLM:
         ]
         if not self.online:
             env_name = self.cfg.get("api_key_env", "ARK_API_KEY")
-            return ("[Offline mode] No API Key configured; online Q&A is unavailable. "
+            return _clean_text("[Offline mode] No API Key configured; online Q&A is unavailable. "
                     f"Set {env_name} to ask questions based on this run.")
         try:
-            return self._chat(messages)
+            return _clean_text(self._chat(messages))
         except Exception as e:
-            return f"(Q&A call failed: {e})"
+            return _clean_text(f"(Q&A call failed: {e})")
 
     # ---------- offline template ----------
     @staticmethod
