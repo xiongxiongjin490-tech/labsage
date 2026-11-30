@@ -28,11 +28,22 @@ def _to_serializable(obj):
 
 def run(csv_path: str, config_path: str | None = None, labels: dict | None = None) -> dict:
     cfg = load_config(config_path)
-    if labels:
-        cfg["labels"].update({k: v for k, v in labels.items() if v})
 
     df_raw = data_loader.load_table(csv_path)
     df, clean_report = data_loader.clean(df_raw, cfg)
+
+    # Auto-detected axis labels act as defaults; any labels supplied by the
+    # caller (e.g. the web form) override them.
+    detected = clean_report.get("detected", {})
+    defaults = {
+        "x_name": detected.get("x_name", ""),
+        "unit_x": detected.get("unit_x", ""),
+        "y_name": detected.get("y_name", ""),
+        "unit_y": detected.get("unit_y", ""),
+    }
+    cfg["labels"].update({k: v for k, v in defaults.items() if v})
+    if labels:
+        cfg["labels"].update({k: v for k, v in labels.items() if v})
 
     x = df["x"].to_numpy(dtype=float)
     y = df["y"].to_numpy(dtype=float)
