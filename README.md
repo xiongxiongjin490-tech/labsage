@@ -2,7 +2,7 @@
 
 > Entry: Hong Kong AI Agent Challenge ("Agents in Action")
 > Team: NantongX | Reference No.: OC-SS-1036 | Track: Open Challenge – Student Stream
-> Member: Pan Qihang (Automation, team lead) | Advisor: none
+> Member: Pan Qihang (Automation, team lead)
 > Repository: https://github.com/xiongxiongjin490-tech/labsage
 
 For university physics, circuit and digital-electronics lab courses: upload raw lab
