@@ -1,0 +1,92 @@
+"""LabSage 主流程：读取 → 清洗 → 拟合 → 出图 → 大模型解读。"""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+
+from . import data_loader, fitter, plotter
+from .config import BASE_DIR, get_api_key, load_config
+from .llm_client import LabSageLLM
+
+OUTPUT_DIR = BASE_DIR / "output"
+LATEST_JSON = OUTPUT_DIR / "latest.json"
+
+
+def _to_serializable(obj):
+    """把 numpy 类型转成 JSON 可序列化类型。"""
+    if isinstance(obj, dict):
+        return {k: _to_serializable(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_to_serializable(v) for v in obj]
+    if isinstance(obj, (np.floating, np.integer)):
+        return obj.item()
+    return obj
+
+
+def run(csv_path: str, config_path: str | None = None, labels: dict | None = None) -> dict:
+    cfg = load_config(config_path)
+    if labels:
+        cfg["labels"].update({k: v for k, v in labels.items() if v})
+
+    df_raw = data_loader.load_table(csv_path)
+    df, clean_report = data_loader.clean(df_raw, cfg)
+
+    x = df["x"].to_numpy(dtype=float)
+    y = df["y"].to_numpy(dtype=float)
+    fit_result = fitter.fit(x, y, cfg)
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    fig_path = plotter.plot_fit(df, fit_result, cfg["labels"], OUTPUT_DIR / f"fig_{stamp}.png")
+
+    llm = LabSageLLM(cfg, get_api_key(cfg))
+    analysis = llm.analyze(fit_result, clean_report, cfg["labels"])
+
+    chosen = fit_result["chosen"]
+    labels = cfg["labels"]
+    context = (
+        f"Experiment: {labels.get('experiment') or 'Untitled experiment'}; "
+        f"Fit: {chosen['equation']}, where y = {labels.get('y_name') or 'y'} "
+        f"({labels.get('unit_y') or 'unit unknown'}) is regressed on "
+        f"x = {labels.get('x_name') or 'x'} ({labels.get('unit_x') or 'unit unknown'}); "
+        f"R²={chosen['r2']:.4f}; RMSE={chosen['rmse']:.4g}; "
+        f"samples={fit_result['n_points']}."
+    )
+
+    result = {
+        "meta": {
+            "source_file": str(csv_path),
+            "timestamp": stamp,
+            "model": cfg["model"]["model_name"],
+            "llm_mode": analysis["mode"],
+        },
+        "labels": cfg["labels"],
+        "clean_report": clean_report,
+        "fit": {
+            "chosen": chosen,
+            "candidates": fit_result["candidates"],
+            "n_points": fit_result["n_points"],
+        },
+        "figure_path": str(fig_path),
+        "analysis": analysis["text"],
+        "context": context,
+    }
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    LATEST_JSON.write_text(
+        json.dumps(_to_serializable(result), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return result
+
+
+def ask(question: str, config_path: str | None = None) -> str:
+    """基于最近一次 run 的结果进行答疑。"""
+    if not LATEST_JSON.exists():
+        return "还没有可参考的实验结果，请先运行一次 `run`。"
+    latest = json.loads(LATEST_JSON.read_text(encoding="utf-8"))
+    cfg = load_config(config_path)
+    llm = LabSageLLM(cfg, get_api_key(cfg))
+    return llm.answer(question, latest.get("context", ""))
