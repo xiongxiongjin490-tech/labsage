@@ -39,11 +39,23 @@ def index():
 
 @app.route("/api/run", methods=["POST"])
 def api_run():
-    if "file" not in request.files:
+    file = request.files.get("file")
+    sample = request.form.get("sample", "").strip()
+
+    if file and file.filename:
+        if not _allowed(file.filename):
+            return jsonify({"error": "Only CSV / XLSX files are supported"}), 400
+        safe_name = secure_filename(file.filename)
+        tmp_path = Path(tempfile.mkdtemp(dir=UPLOAD_DIR)) / safe_name
+        file.save(tmp_path)
+    elif sample:
+        # Built-in sample dataset, so reviewers can try the demo without a file.
+        safe_name = secure_filename(sample)
+        tmp_path = ROOT / "data" / safe_name
+        if not tmp_path.exists() or not _allowed(safe_name):
+            return jsonify({"error": "Sample dataset not found"}), 400
+    else:
         return jsonify({"error": "No uploaded file detected"}), 400
-    file = request.files["file"]
-    if not file.filename or not _allowed(file.filename):
-        return jsonify({"error": "Only CSV / XLSX files are supported"}), 400
 
     labels = {
         "experiment": request.form.get("experiment", ""),
@@ -52,10 +64,6 @@ def api_run():
         "unit_x": request.form.get("unit_x", ""),
         "unit_y": request.form.get("unit_y", ""),
     }
-
-    safe_name = secure_filename(file.filename)
-    tmp_path = Path(tempfile.mkdtemp(dir=UPLOAD_DIR)) / safe_name
-    file.save(tmp_path)
 
     try:
         result = pipeline.run(str(tmp_path), labels=labels)
