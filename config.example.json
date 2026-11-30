@@ -1,0 +1,33 @@
+{
+  "model": {
+    "provider": "volcengine-ark",
+    "model_name": "doubao-seed-2-0-mini-260428",
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+    "api_key_env": "ARK_API_KEY",
+    "send_thinking": false,
+    "thinking": "disabled",
+    "temperature": 0.3,
+    "max_tokens": 1024
+  },
+  "fit": {
+    "max_degree": 2,
+    "linear_r2_good": 0.95,
+    "r2_improve_threshold": 0.02
+  },
+  "columns": {
+    "x": "",
+    "y": ""
+  },
+  "labels": {
+    "experiment": "",
+    "x_name": "",
+    "y_name": "",
+    "unit_x": "",
+    "unit_y": ""
+  },
+  "clean": {
+    "drop_duplicates": true,
+    "flag_outlier": true,
+    "outlier_method": "iqr"
+  }
+}
