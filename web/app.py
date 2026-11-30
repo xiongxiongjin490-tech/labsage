@@ -101,7 +101,9 @@ def healthz():
 
 
 if __name__ == "__main__":
-    # Default 127.0.0.1:5000 locally; hosting platforms inject HOST/PORT env vars
+    # Default 127.0.0.1:5000 locally; hosting platforms inject HOST/PORT env vars.
+    # Set DEBUG=1 to enable auto-reload for local debugging (never enable in production).
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "5000"))
-    app.run(host=host, port=port, debug=False)
+    debug = os.environ.get("DEBUG", "") == "1"
+    app.run(host=host, port=port, debug=debug)
